@@ -1,0 +1,413 @@
+/* 荒野のギャンブル場：砂・錆・くすんだ鉄の配色 */
+:root {
+  --bg: #1a1510;
+  --surface: #2a221a;
+  --surface-hover: #3a2e22;
+  --border: #4a3b2c;
+  --text: #eadcc2;
+  --muted: #a8977d;
+  --accent: #c8642a;
+  --accent-bg: #4a2a18;
+  --warn: #e0a82e;
+}
+
+body {
+  margin: 0;
+  /* 上から差す砂ぼこりの光 */
+  background:
+    radial-gradient(ellipse at 50% -10%, #4a3a26 0%, transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+/* 手書き看板風のタイトル（外部フォントは使わず、太字の詰めた書体で寄せる） */
+.title {
+  margin: 0;
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--warn);
+  text-shadow: 2px 2px 0 #000, 0 0 12px rgba(200, 100, 42, 0.5);
+  transform: rotate(-1.5deg);
+}
+
+@media (max-height: 600px) {
+  .title {
+    font-size: 1.4rem;
+  }
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  /* スマホで連打したときのダブルタップズームを防ぐ */
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* 上部の状態表示 */
+.status {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.status strong {
+  color: var(--text);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.phase {
+  color: var(--text);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* 狭い画面では、進行状況を1段目の中央に出し、所持とベットを2段目の左右に置く */
+@media (max-width: 380px) {
+  .status {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .phase {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* 低い画面でもベット欄まで見えるよう、ホイールは画面の高さの半分程度までに抑える */
+#wheel {
+  width: min(100%, 400px, 52vh);
+  aspect-ratio: 1;
+}
+
+/* 背の低い画面（iPhone SE など）では、ホイールと余白を詰めてチップ額までスクロールなしで届くようにする */
+@media (max-height: 600px) {
+  main {
+    gap: 8px;
+  }
+
+  #wheel {
+    width: min(100%, 400px, 44vh);
+  }
+}
+
+.message {
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* 倍率ごとのベット欄 */
+.bets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+.bet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  border: none;
+  border-top: 4px solid var(--seg-color);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.bet:not(:disabled):hover {
+  background: var(--surface-hover);
+}
+
+.bet:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.bet-name {
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+.bet-info {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.bet-amount {
+  /* 行の高さを固定し、金額が出ても消えてもベット欄の高さが変わらないようにする */
+  height: 1.2em;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+/* チップ額と取り消し */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  min-width: 48px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.clear {
+  padding: 8px 16px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: transparent;
+}
+
+/* 狭い画面ではチップ額と取り消しを1行に収める */
+@media (max-width: 380px) {
+  .controls {
+    gap: 8px;
+  }
+
+  .chips {
+    gap: 4px;
+  }
+
+  .chip {
+    min-width: 40px;
+    padding: 8px 6px;
+  }
+
+  .clear {
+    padding: 8px 10px;
+  }
+}
+
+/* 借金と出稼ぎ */
+.debt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.debt {
+  margin: 0;
+  color: var(--warn);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scrap-open {
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-bg);
+}
+
+.scrap-open:not(:disabled):hover {
+  background: var(--surface-hover);
+}
+
+/* 出稼ぎ・結果のダイアログ */
+.sheet {
+  width: min(92vw, 420px);
+  box-sizing: border-box;
+  padding: 16px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+
+.sheet::backdrop {
+  background: rgba(10, 8, 5, 0.8);
+}
+
+.sheet-title {
+  margin: 0 0 8px;
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.04em;
+  color: var(--warn);
+}
+
+.sheet-button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: bold;
+}
+
+.scrap-hud {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+
+.scrap-hud strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 縦長のフィールド。画面が低くても収まるよう高さからも幅を抑える（縦横比 100:130） */
+#scrap-field {
+  display: block;
+  width: min(100%, 55vh);
+  aspect-ratio: 100 / 130;
+  margin: 0 auto;
+  border-radius: 6px;
+  /* ドラッグ操作でページがスクロールしないようにする */
+  touch-action: none;
+}
+
+.scrap-help {
+  margin: 6px 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* 履歴と統計 */
+.panel {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-sizing: border-box;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--seg-color);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: bold;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.totals dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.totals dd {
+  margin: 0;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.hits {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hits th,
+.hits td {
+  padding: 4px 6px;
+  text-align: right;
+}
+
+.hits th:first-child {
+  text-align: left;
+}
+
+/* 倍率名は白文字にし、色は左の帯で示す（1xのグレーは文字色だと読みにくいため） */
+.hits tbody th {
+  border-left: 4px solid var(--seg-color);
+}
+
+.hits thead th {
+  color: var(--muted);
+  font-weight: normal;
+  border-bottom: 1px solid var(--border);
+}
+
+.save-notice {
+  min-height: 1em;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
