@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dust Devil Wheel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1 class="title">Dust Devil Wheel</h1>
+    <header class="status">
+      <div>所持 <strong id="balance"></strong></div>
+      <div id="phase" class="phase"></div>
+      <div>ベット <strong id="total"></strong></div>
+    </header>
+
+    <canvas id="wheel" aria-label="倍率ホイール"></canvas>
+    <p id="message" class="message" aria-live="polite"></p>
+
+    <section class="bets" id="bets" aria-label="倍率ごとのベット"></section>
+
+    <div class="controls">
+      <div class="chips" id="chips" role="group" aria-label="チップ額"></div>
+      <button id="clear" type="button" class="clear">取り消し</button>
+    </div>
+
+    <div class="debt-bar">
+      <p id="debt" class="debt"></p>
+      <button id="scrap-open" type="button" class="scrap-open"></button>
+    </div>
+
+    <section class="panel" aria-labelledby="history-title">
+      <h2 id="history-title">直近20回の出目</h2>
+      <ol id="history" class="history"></ol>
+    </section>
+
+    <section class="panel" aria-labelledby="stats-title">
+      <h2 id="stats-title">統計</h2>
+      <dl class="totals">
+        <div><dt>ラウンド</dt><dd id="stat-rounds"></dd></div>
+        <div><dt>総ベット</dt><dd id="stat-bet"></dd></div>
+        <div><dt>総払戻</dt><dd id="stat-payout"></dd></div>
+        <div><dt>実測還元率</dt><dd id="stat-rtp"></dd></div>
+      </dl>
+      <table class="hits">
+        <thead><tr><th scope="col">倍率</th><th scope="col">出現</th><th scope="col">実測</th><th scope="col">理論</th></tr></thead>
+        <tbody id="stat-hits"></tbody>
+      </table>
+    </section>
+
+    <p id="save-notice" class="save-notice" role="status"></p>
+  </main>
+
+  <!-- 出稼ぎ（スクラップ拾い） -->
+  <dialog id="scrap" class="sheet" aria-labelledby="scrap-title">
+    <h2 id="scrap-title" class="sheet-title">出稼ぎ：スクラップ拾い</h2>
+    <div class="scrap-hud">
+      <div>残り <strong id="scrap-time"></strong></div>
+      <div>拾った <strong id="scrap-count"></strong></div>
+    </div>
+    <canvas id="scrap-field" aria-label="スクラップ拾いのフィールド"></canvas>
+    <p class="scrap-help">←→キー（A/D）か、画面のドラッグで台車を動かす。砂嵐に当たると終わり</p>
+    <p id="scrap-result" class="message" aria-live="polite"></p>
+    <button id="scrap-close" type="button" class="sheet-button">ギャンブル場に戻る</button>
+  </dialog>
+
+  <!-- クリア・ゲームオーバー -->
+  <dialog id="end" class="sheet" aria-labelledby="end-title">
+    <h2 id="end-title" class="sheet-title"></h2>
+    <p id="end-detail"></p>
+    <button id="restart" type="button" class="sheet-button">最初からやり直す</button>
+  </dialog>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
