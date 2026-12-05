@@ -104,10 +104,14 @@ button:focus-visible {
   }
 }
 
-/* 低い画面でもベット欄まで見えるよう、ホイールは画面の高さの半分程度までに抑える */
+/* 低い画面でもベット欄まで見えるよう、ホイールは画面の高さの半分程度までに抑える。
+   縦横を同じ値で明示し、aspect-ratio やフレックスの伸縮に任せず必ず正方形（＝真円）にする。
+   100vw - 32px は main の左右余白（16px×2）を引いた幅 */
 #wheel {
-  width: min(100%, 400px, 52vh);
-  aspect-ratio: 1;
+  --wheel-size: min(100vw - 32px, 400px, 52vh);
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  flex-shrink: 0;
 }
 
 /* 背の低い画面（iPhone SE など）では、ホイールと余白を詰めてチップ額までスクロールなしで届くようにする */
@@ -117,7 +121,7 @@ button:focus-visible {
   }
 
   #wheel {
-    width: min(100%, 400px, 44vh);
+    --wheel-size: min(100vw - 32px, 400px, 44vh);
   }
 }
 
