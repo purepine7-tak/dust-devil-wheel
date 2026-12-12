@@ -69,13 +69,21 @@ button:focus-visible {
 }
 
 /* 上部の状態表示 */
+/* 進行状況（カウントダウン）を1段目の中央に出し、所持とベットを2段目の左右に置く。
+   1行に3つ並べると、スマホ幅や桁数の多いときに折り返して位置がずれるため、常に2段にする */
 .status {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
+  row-gap: 4px;
   width: 100%;
   font-size: 0.95rem;
   color: var(--muted);
+}
+
+.status > div {
+  white-space: nowrap;
 }
 
 .status strong {
@@ -85,23 +93,11 @@ button:focus-visible {
 }
 
 .phase {
+  order: -1;
+  width: 100%;
+  text-align: center;
   color: var(--text);
   font-weight: bold;
-  white-space: nowrap;
-}
-
-/* 狭い画面では、進行状況を1段目の中央に出し、所持とベットを2段目の左右に置く */
-@media (max-width: 380px) {
-  .status {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-
-  .phase {
-    order: -1;
-    width: 100%;
-    text-align: center;
-  }
 }
 
 /* 低い画面でもベット欄まで見えるよう、ホイールは画面の高さの半分程度までに抑える。
