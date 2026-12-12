@@ -67,5 +67,7 @@ src/
   scrap.js         出稼ぎの処理
   scrap-game.js    出稼ぎの入力・描画
   main.js          ラウンド進行と画面の更新
+scripts/
+  bump-version.mjs index.html の版番号（?v=）を更新する。公開の前に実行する
 test/              node:test のテスト
 ```
