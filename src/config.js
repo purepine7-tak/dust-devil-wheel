@@ -13,16 +13,21 @@ export const WHEEL_LAYOUT = Object.freeze([
 ]);
 
 // 1ラウンドの合計ベット上限（仮）
-export const MAX_TOTAL_BET = 1000;
+export const MAX_TOTAL_BET = 5000;
 
 // チップ（仮値）
 export const STARTING_CHIPS = 1000;
-export const CHIP_AMOUNTS = Object.freeze([1, 10, 100]); // 「全額」ボタンは別扱い
+export const CHIP_AMOUNTS = Object.freeze([10, 100, 1000]); // 「全額」ボタンは別扱い
 
 // 借金返済（企画ノート 5.5。仮値）
-export const DEBT_AMOUNT = 10_000; // 返せばクリア
-export const DEADLINE_ROUNDS = 60; // このラウンド数を終えても返せなければ期限切れ
+export const DEBT_AMOUNT = 50_000; // 返せばクリア
+export const DEADLINE_ROUNDS = 100; // このラウンド数を終えても返せなければ期限切れ
 export const SCRAP_COOLDOWN_ROUNDS = 5; // 出稼ぎに行ってから、次に行けるまでのラウンド数
+
+// 廃材ロボ（企画ノート 5.6。仮値）
+export const ROBOT_BASE_PRICE = 400; // 1台目の値段。以降は1台ごとに1.5倍（切り捨て）
+export const ROBOT_INCOME = 80; // 1台が精算ごとに稼ぐチップ
+export const ROBOT_MAX = 8; // 組み立てられる上限
 
 // 出稼ぎ（スクラップ拾い）。長さはフィールドの単位、速さは単位/秒
 export const SCRAP_RUN_MS = 30_000; // 1回の長さ

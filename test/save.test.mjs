@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { WHEEL_LAYOUT, HISTORY_LENGTH } from '../src/config.js';
-import { createInitialStats, recordRound, settleRound } from '../src/wheel.js';
+import { WHEEL_LAYOUT, HISTORY_LENGTH, ROBOT_MAX } from '../src/config.js';
+import { createInitialStats, createInitialState, recordRound, settleRound } from '../src/wheel.js';
 import { serializeSave, deserializeSave } from '../src/save.js';
 import { createRun } from '../src/run.js';
 
@@ -47,7 +47,7 @@ test(`recordRound：履歴は新しい順に末尾へ追加し、直近${HISTORY
 // ---- 保存データ ----
 
 const stats = recordRound(createInitialStats(), settleRound({ 3: 10 }, indexOf(3)));
-const run = { round: 12, nextScrapRound: 15, status: 'playing' };
+const run = { round: 12, nextScrapRound: 15, status: 'playing', robots: 3 };
 
 test('保存→読み込みで所持・統計・返済の進み具合が戻る', () => {
   const loaded = deserializeSave(serializeSave({ balance: 1230, bets: {} }, stats, run));
@@ -56,6 +56,15 @@ test('保存→読み込みで所持・統計・返済の進み具合が戻る',
     const ended = { ...createRun(), status };
     assert.deepEqual(deserializeSave(serializeSave({ balance: 0, bets: {} }, stats, ended)).run, ended);
   }
+});
+
+test('旧ルールの保存（バージョン2）は、統計だけ引き継いで最初から始める', () => {
+  const v3 = JSON.parse(serializeSave({ balance: 500, bets: {} }, stats, run));
+  const { robots, ...oldRun } = v3.run;
+  const v2 = JSON.stringify({ ...v3, version: 2, run: { ...oldRun, status: 'cleared' } });
+  assert.deepEqual(deserializeSave(v2), { state: createInitialState(), stats, run: createRun() });
+  // 統計が壊れていれば、バージョン2でも読み込まない
+  assert.equal(deserializeSave(JSON.stringify({ ...JSON.parse(v2), stats: undefined })), null);
 });
 
 test('ベット中に保存すると、置いたベットは所持に戻した額で保存される', () => {
@@ -77,6 +86,9 @@ test('保存データがない・壊れている・不正な値なら null', () 
     'ラウンドが負': broken({ run: { ...run, round: -1 } }),
     '出稼ぎのラウンドが小数': broken({ run: { ...run, nextScrapRound: 1.5 } }),
     '存在しない状態': broken({ run: { ...run, status: 'won' } }),
+    'ロボの台数なし': broken({ run: { ...run, robots: undefined } }),
+    'ロボの台数が負': broken({ run: { ...run, robots: -1 } }),
+    'ロボの台数が上限超え': broken({ run: { ...run, robots: ROBOT_MAX + 1 } }),
     '所持が負': broken({ balance: -1 }),
     '所持が小数': broken({ balance: 1.5 }),
     '所持が文字列': broken({ balance: '100' }),

@@ -18,6 +18,7 @@ import {
 } from '../src/wheel.js';
 import {
   STARTING_CHIPS,
+  MAX_TOTAL_BET,
   REDUCED_MOTION_MIN_TURNS,
   REDUCED_MOTION_MAX_TURNS,
   SPIN_MIN_TURNS,
@@ -120,7 +121,7 @@ test('不正なベット・マス番号はエラー', () => {
   assert.throws(() => settleRound({ ' 1': 10 }, 0), /倍率/);
   assert.throws(() => settleRound({ 1: -1 }, 0), /ベット額/);
   assert.throws(() => settleRound({ 1: 1.5 }, 0), /ベット額/);
-  assert.throws(() => settleRound({ 1: 600, 3: 401 }, 0), /上限/);
+  assert.throws(() => settleRound({ 1: MAX_TOTAL_BET - 400, 3: 401 }, 0), /上限/);
   assert.throws(() => settleRound({}, 25), /マス番号/);
 });
 
@@ -226,12 +227,12 @@ test('placeBet：所持を超える分は切り詰める', () => {
 });
 
 test('placeBet：合計ベット上限を超える分は切り詰める', () => {
-  const s = placeBet({ balance: 2000, bets: { 1: 950 } }, 3, 100);
-  assert.deepEqual(s, { balance: 1950, bets: { 1: 950, 3: 50 } });
+  const s = placeBet({ balance: 2000, bets: { 1: MAX_TOTAL_BET - 50 } }, 3, 100);
+  assert.deepEqual(s, { balance: 1950, bets: { 1: MAX_TOTAL_BET - 50, 3: 50 } });
 });
 
 test('placeBet：置ける額が0なら同じ状態を返す', () => {
-  const full = { balance: 500, bets: { 1: 1000 } };
+  const full = { balance: 500, bets: { 1: MAX_TOTAL_BET } };
   assert.equal(placeBet(full, 3, 10), full);
   const broke = { balance: 0, bets: {} };
   assert.equal(placeBet(broke, 3, 10), broke);

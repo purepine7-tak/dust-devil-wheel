@@ -252,6 +252,26 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.robot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.robots {
+  margin: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.robot-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .scrap-open {
   padding: 8px 14px;
   border: 1px solid var(--accent);
