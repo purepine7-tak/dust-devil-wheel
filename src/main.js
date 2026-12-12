@@ -8,6 +8,7 @@ import {
   CHIP_AMOUNTS,
   DEBT_AMOUNT,
   DEADLINE_ROUNDS,
+  ROBOT_MAX,
   BET_PHASE_MS,
   RESULT_PHASE_MS,
   SPIN_DURATION_MS,
@@ -26,13 +27,26 @@ import {
   totalBet,
   placeBet,
   clearBets,
-  applySettlement,
   createInitialStats,
   recordRound,
 } from './wheel.js';
 import { SEGMENT_COLORS, setupCanvas, drawWheel, animateSpin } from './render.js';
 import { loadGame, saveGame } from './save.js';
-import { createRun, roundsLeft, canScrap, useScrapRun, addChips, endRound, checkRunEnd } from './run.js';
+import {
+  createRun,
+  roundsLeft,
+  canScrap,
+  useScrapRun,
+  addChips,
+  checkRunEnd,
+  finishRound,
+  robotPrice,
+  robotSellPrice,
+  robotIncome,
+  canBuyRobot,
+  buyRobot,
+  sellRobot,
+} from './run.js';
 import { scrapChips } from './scrap.js';
 import { playScrapRun } from './scrap-game.js';
 
@@ -51,6 +65,9 @@ const el = {
   clear: $('clear'),
   debt: $('debt'),
   scrapOpen: $('scrap-open'),
+  robots: $('robots'),
+  robotBuy: $('robot-buy'),
+  robotSell: $('robot-sell'),
   scrapDialog: $('scrap'),
   scrapField: $('scrap-field'),
   scrapTime: $('scrap-time'),
@@ -155,6 +172,21 @@ window.addEventListener('resize', () => {
 
 // ---- 操作 ----
 
+// 廃材ロボの組み立て・売却。ベット受付中（出稼ぎ中を除く）だけ。台数は保存しておく
+function onRobot(action) {
+  if (phase !== 'betting' || isScrapping) return;
+  ({ state, run } = action(state, run));
+  persist(state, stats, run);
+  updateView();
+}
+
+el.robotBuy.addEventListener('click', () => {
+  if (canBuyRobot(state, run)) onRobot(buyRobot);
+});
+el.robotSell.addEventListener('click', () => {
+  if (run.robots > 0) onRobot(sellRobot);
+});
+
 function onBet(multiplier) {
   if (phase !== 'betting') return;
   const amount = selectedChip === ALL_IN ? state.balance : selectedChip;
@@ -194,6 +226,14 @@ function updateView() {
   el.scrapOpen.textContent = canScrap(run)
     ? '出稼ぎに行く'
     : `出稼ぎ：あと${run.nextScrapRound - run.round}ラウンド`;
+
+  const canUseRobots = isBetting && !isScrapping && run.status === 'playing';
+  el.robots.textContent = `廃材ロボ ${run.robots}/${ROBOT_MAX}台 ・ 毎ラウンド +${robotIncome(run).toLocaleString()}`;
+  el.robotBuy.disabled = !canUseRobots || !canBuyRobot(state, run);
+  el.robotBuy.textContent =
+    run.robots < ROBOT_MAX ? `組み立てる −${robotPrice(run.robots).toLocaleString()}` : '組み立て上限';
+  el.robotSell.disabled = !canUseRobots || run.robots === 0;
+  el.robotSell.textContent = `ばらして売る +${robotSellPrice(run.robots).toLocaleString()}`;
 }
 
 // 出目履歴と統計パネル（ラウンド終了時と起動時だけ描き直す）
@@ -340,11 +380,16 @@ function spinSettings() {
   return { turns: { min: SPIN_MIN_TURNS, max: SPIN_MAX_TURNS }, durationMs: SPIN_DURATION_MS };
 }
 
-function resultMessage(result) {
+function betMessage(result) {
   const head = `${result.multiplier}x`;
   if (result.totalBet === 0) return `${head}（ベットなし）`;
   if (result.payout === 0) return `${head}：外れ −${result.totalBet.toLocaleString()}`;
   return `${head}：当たり！ 払戻 ${result.payout.toLocaleString()}（収支 +${(result.payout - result.totalBet).toLocaleString()}）`;
+}
+
+function resultMessage(result, income) {
+  const bet = betMessage(result);
+  return income > 0 ? `${bet} ・ ロボの稼ぎ +${income.toLocaleString()}` : bet;
 }
 
 async function playRound() {
@@ -369,7 +414,8 @@ async function playRound() {
   const target = computeSpinTarget(segmentIndex, rotation, undefined, turns);
   // 精算後の状態（返済・破産・期限切れの判定まで）を回す前に保存する（回転中のリロードで結果を取り消せないように）。
   // 画面への反映は止まってから
-  const ended = checkRunEnd(applySettlement(state, result), endRound(run));
+  const income = robotIncome(run); // 結果の表示用（足すのは finishRound）
+  const ended = finishRound(state, run, result);
   const nextStats = recordRound(stats, result);
   persist(ended.state, nextStats, ended.run);
   // ponytail: タブが裏にあると rAF が止まり、回転と進行もそこで一時停止する（一人用なので許容）
@@ -382,7 +428,7 @@ async function playRound() {
   renderStats();
   phase = 'result';
   phaseEndsAt = Date.now() + RESULT_PHASE_MS;
-  el.message.textContent = resultMessage(result);
+  el.message.textContent = resultMessage(result, income);
   updateView();
   await wait(RESULT_PHASE_MS);
 }

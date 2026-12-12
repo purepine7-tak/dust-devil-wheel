@@ -1,12 +1,14 @@
 // 所持チップと統計の保存（localStorage）。読み書きの失敗やデータの破損があっても遊べるようにする
 
-import { MULTIPLIERS, HISTORY_LENGTH } from './config.js';
-import { totalBet } from './wheel.js';
-import { RUN_STATUSES } from './run.js';
+import { MULTIPLIERS, HISTORY_LENGTH, ROBOT_MAX } from './config.js';
+import { totalBet, createInitialState } from './wheel.js';
+import { RUN_STATUSES, createRun } from './run.js';
 
 const SAVE_KEY = 'multiplierWheel.save';
 // 2：借金返済の進み具合（run）を追加。1の保存は読み込まず、最初から始める
-const SAVE_VERSION = 2;
+// 3：廃材ロボ（run.robots）を追加し、借金・期限を変更。2の保存は統計だけ引き継いで最初から始める
+const SAVE_VERSION = 3;
+const OLD_RULES_VERSION = 2;
 
 // 0以上の安全な整数か
 const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -23,7 +25,14 @@ export function serializeSave(state, stats, run) {
 }
 
 function isValidRun(run) {
-  return isObject(run) && isCount(run.round) && isCount(run.nextScrapRound) && RUN_STATUSES.includes(run.status);
+  return (
+    isObject(run) &&
+    isCount(run.round) &&
+    isCount(run.nextScrapRound) &&
+    RUN_STATUSES.includes(run.status) &&
+    isCount(run.robots) &&
+    run.robots <= ROBOT_MAX
+  );
 }
 
 function isValidStats(stats) {
@@ -40,7 +49,7 @@ function isValidStats(stats) {
   );
 }
 
-// 保存文字列を { state, stats } に戻す。なし・壊れている・不正な値なら null
+// 保存文字列を { state, stats, run } に戻す。なし・壊れている・不正な値なら null
 export function deserializeSave(text) {
   if (!text) return null;
   let data;
@@ -49,28 +58,24 @@ export function deserializeSave(text) {
   } catch {
     return null;
   }
-  if (
-    !isObject(data) ||
-    data.version !== SAVE_VERSION ||
-    !isCount(data.balance) ||
-    !isValidStats(data.stats) ||
-    !isValidRun(data.run)
-  ) {
-    return null;
-  }
+  if (!isObject(data) || !isValidStats(data.stats)) return null;
   const { rounds, totalBet: bet, totalPayout, hits, history } = data.stats;
-  return {
-    state: { balance: data.balance, bets: {} },
-    // 余計なキーを持ち込まないよう、必要な項目だけで組み立て直す
-    stats: {
-      rounds,
-      totalBet: bet,
-      totalPayout,
-      hits: Object.fromEntries(MULTIPLIERS.map((m) => [m, hits[m]])),
-      history: [...history],
-    },
-    run: { round: data.run.round, nextScrapRound: data.run.nextScrapRound, status: data.run.status },
+  // 余計なキーを持ち込まないよう、必要な項目だけで組み立て直す
+  const stats = {
+    rounds,
+    totalBet: bet,
+    totalPayout,
+    hits: Object.fromEntries(MULTIPLIERS.map((m) => [m, hits[m]])),
+    history: [...history],
   };
+
+  // 借金・期限が今と違う旧ルールの保存：統計だけ引き継いで、最初から始める
+  if (data.version === OLD_RULES_VERSION) {
+    return { state: createInitialState(), stats, run: createRun() };
+  }
+  if (data.version !== SAVE_VERSION || !isCount(data.balance) || !isValidRun(data.run)) return null;
+  const { round, nextScrapRound, status, robots } = data.run;
+  return { state: { balance: data.balance, bets: {} }, stats, run: { round, nextScrapRound, status, robots } };
 }
 
 // 読み込み。localStorage が使えない環境（プライベートモード等）では null
