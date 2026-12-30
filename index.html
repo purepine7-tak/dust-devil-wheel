@@ -2,101 +2,102 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
   <title>Dust Devil Wheel</title>
-  <link rel="stylesheet" href="style.css?v=202612122245">
-  <!-- 更新時に古いキャッシュと混ざらないよう、読み込み先に版番号を付ける。
-       版番号は node scripts/bump-version.mjs でまとめて書き換える -->
-  <script type="importmap">
-    {
-      "imports": {
-        "./src/config.js": "./src/config.js?v=202612122245",
-        "./src/main.js": "./src/main.js?v=202612122245",
-        "./src/render.js": "./src/render.js?v=202612122245",
-        "./src/rng.js": "./src/rng.js?v=202612122245",
-        "./src/run.js": "./src/run.js?v=202612122245",
-        "./src/save.js": "./src/save.js?v=202612122245",
-        "./src/scrap-game.js": "./src/scrap-game.js?v=202612122245",
-        "./src/scrap.js": "./src/scrap.js?v=202612122245",
-        "./src/wheel.js": "./src/wheel.js?v=202612122245"
-      }
-    }
-  </script>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1510; color: #eadcc2; font-family: system-ui, sans-serif; }
+    canvas { position: fixed; top: 0; left: 0; display: block; outline: none; touch-action: none; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; text-align: center; background: #1a1510; }
+    #loading h1 { margin: 0; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(1.6rem, 7vw, 2.4rem); letter-spacing: 0.06em; text-transform: uppercase; color: #e0a82e; }
+    #loading p { margin: 0; }
+    progress { width: min(70vw, 280px); accent-color: #c8642a; }
+    button { padding: 10px 20px; border: none; border-radius: 6px; background: #b05622; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+    #update { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap; box-shadow: 0 2px 12px #000; }
+    [hidden] { display: none !important; }
+  </style>
 </head>
 <body>
-  <main>
-    <h1 class="title">Dust Devil Wheel</h1>
-    <header class="status">
-      <div>所持 <strong id="balance"></strong></div>
-      <div id="phase" class="phase"></div>
-      <div>ベット <strong id="total"></strong></div>
-    </header>
+  <canvas id="canvas" tabindex="0" aria-label="Dust Devil Wheel のゲーム画面">このブラウザでは遊べません。</canvas>
+  <div id="loading">
+    <h1>Dust Devil Wheel</h1>
+    <p id="status" role="status">読み込み中…</p>
+    <progress id="progress"></progress>
+    <button id="retry" type="button" hidden>もう一度読み込む</button>
+  </div>
+  <button id="update" type="button" hidden>新しい版があります：更新する</button>
+  <noscript>遊ぶには JavaScript を有効にしてください。</noscript>
+  <script>
+    // 古いキャッシュに邪魔されずに更新するための読み込み処理。
+    // 1. version.json だけは毎回サーバーに取りに行き、今の版番号を知る
+    // 2. 本体は版ごとに別のフォルダ（builds/<版番号>/）から読む。中身が変われば URL も変わるので、古いキャッシュと混ざらない
+    // このファイル自体が古いまま残っても、手順1があるので常に最新の版が動く。別ファイルに分けないこと
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const UPDATE_CHECK_MS = 10 * 60 * 1000;
+    let runningVersion = null;
 
-    <canvas id="wheel" aria-label="倍率ホイール"></canvas>
-    <p id="message" class="message" aria-live="polite"></p>
+    async function fetchManifest() {
+      const response = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`version.json: ${response.status}`);
+      return response.json();
+    }
 
-    <section class="bets" id="bets" aria-label="倍率ごとのベット"></section>
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`読み込めません: ${src}`));
+        document.head.append(script);
+      });
+    }
 
-    <div class="controls">
-      <div class="chips" id="chips" role="group" aria-label="チップ額"></div>
-      <button id="clear" type="button" class="clear">取り消し</button>
-    </div>
+    async function start() {
+      let manifest = await fetchManifest();
+      try {
+        await loadScript(`${manifest.config.executable}.js`);
+      } catch {
+        // ちょうど更新中で、古い版が消えた直後かもしれないので、版番号から取り直す
+        manifest = await fetchManifest();
+        await loadScript(`${manifest.config.executable}.js`);
+      }
+      const missing = Engine.getMissingFeatures({ threads: false });
+      if (missing.length > 0) throw new Error(`このブラウザでは遊べません（${missing.join('、')}）`);
 
-    <div class="debt-bar">
-      <p id="debt" class="debt"></p>
-      <button id="scrap-open" type="button" class="scrap-open"></button>
-    </div>
+      await new Engine(manifest.config).startGame({
+        onProgress(current, total) {
+          if (total > 0) {
+            $('progress').max = total;
+            $('progress').value = current;
+          }
+        },
+      });
+      runningVersion = manifest.version;
+      $('loading').hidden = true;
+      $('canvas').focus();
+    }
 
-    <!-- 廃材ロボ：精算ごとにスクラップを拾って稼ぐ -->
-    <div class="robot-bar">
-      <p id="robots" class="robots"></p>
-      <div class="robot-actions">
-        <button id="robot-buy" type="button" class="scrap-open"></button>
-        <button id="robot-sell" type="button" class="clear"></button>
-      </div>
-    </div>
+    // 開いたままの画面でも、新しい版が出たら知らせる（遊んでいる途中で勝手には切り替えない）
+    async function checkUpdate() {
+      if (runningVersion === null || document.hidden) return;
+      try {
+        const { version } = await fetchManifest();
+        $('update').hidden = version === runningVersion;
+      } catch {
+        // 通信できないときは、次の確認まで待つ
+      }
+    }
 
-    <section class="panel" aria-labelledby="history-title">
-      <h2 id="history-title">直近20回の出目</h2>
-      <ol id="history" class="history"></ol>
-    </section>
+    document.addEventListener('visibilitychange', checkUpdate);
+    setInterval(checkUpdate, UPDATE_CHECK_MS);
+    for (const id of ['update', 'retry']) $(id).addEventListener('click', () => location.reload());
 
-    <section class="panel" aria-labelledby="stats-title">
-      <h2 id="stats-title">統計</h2>
-      <dl class="totals">
-        <div><dt>ラウンド</dt><dd id="stat-rounds"></dd></div>
-        <div><dt>総ベット</dt><dd id="stat-bet"></dd></div>
-        <div><dt>総払戻</dt><dd id="stat-payout"></dd></div>
-        <div><dt>実測還元率</dt><dd id="stat-rtp"></dd></div>
-      </dl>
-      <table class="hits">
-        <thead><tr><th scope="col">倍率</th><th scope="col">出現</th><th scope="col">実測</th><th scope="col">理論</th></tr></thead>
-        <tbody id="stat-hits"></tbody>
-      </table>
-    </section>
-
-    <p id="save-notice" class="save-notice" role="status"></p>
-  </main>
-
-  <!-- 出稼ぎ（スクラップ拾い） -->
-  <dialog id="scrap" class="sheet" aria-labelledby="scrap-title">
-    <h2 id="scrap-title" class="sheet-title">出稼ぎ：スクラップ拾い</h2>
-    <div class="scrap-hud">
-      <div>残り <strong id="scrap-time"></strong></div>
-      <div>拾った <strong id="scrap-count"></strong></div>
-    </div>
-    <canvas id="scrap-field" aria-label="スクラップ拾いのフィールド"></canvas>
-    <p class="scrap-help">←→キー（A/D）か、画面のドラッグで台車を動かす。砂嵐に当たると終わり</p>
-    <p id="scrap-result" class="message" aria-live="polite"></p>
-    <button id="scrap-close" type="button" class="sheet-button">ギャンブル場に戻る</button>
-  </dialog>
-
-  <!-- クリア・ゲームオーバー -->
-  <dialog id="end" class="sheet" aria-labelledby="end-title">
-    <h2 id="end-title" class="sheet-title"></h2>
-    <p id="end-detail"></p>
-    <button id="restart" type="button" class="sheet-button">最初からやり直す</button>
-  </dialog>
-  <script type="module" src="src/main.js?v=202612122245"></script>
+    start().catch((error) => {
+      $('status').textContent = `読み込みに失敗しました：${error.message ?? error}`;
+      $('progress').hidden = true;
+      $('retry').hidden = false;
+    });
+  </script>
 </body>
 </html>

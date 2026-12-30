@@ -31,43 +31,23 @@
 - 進み具合と統計はブラウザに自動で保存されます
 - OS の「視差効果を減らす」設定がオンのときは、ホイールの回転が短くなります
 
-## ローカルで動かす
+## 更新について
 
-ビルドもパッケージのインストールも不要です。ES Modules を使っているので、`index.html` をファイルとして直接開くのではなく、ローカルサーバー経由で開いてください。
+開くたびに最新の版を確認して読み込むので、キャッシュの削除は不要です。遊んでいる間に新しい版が出たときは「更新する」ボタンが表示されます。初回と更新のときは約11MBを読み込みます。
 
-```sh
-python -m http.server 8000
-# → http://localhost:8000/ を開く
-```
+## 開発
 
-## テスト
-
-Node.js 標準の `node:test` を使っています。
+Godot 4.8（GDScript）で作り、Web 用に書き出しています。公開用の `main` ブランチには、書き出した結果だけを置いています。
 
 ```sh
-node --test test/
+godot --headless --path godot --import                              # 初回だけ
+godot --headless --path godot --script res://test/run_tests.gd      # ゲームのテスト
+node --test test/                                                   # 書き出し処理などのテスト
+node scripts/build-godot.mjs                                        # dist/ に書き出す（4.8 の Web 書き出しテンプレートが必要）
+python -m http.server 8000 -d dist                                  # http://localhost:8000/ で確認
 ```
 
-抽選を100万回まわし、各マスの出現率が理論値どおりになるかなどを確かめます。
+## ライセンス表記
 
-## 構成
-
-HTML、素の JavaScript（ES Modules）、CSS だけで作っています。ホイールは Canvas 2D で描き、抽選の乱数には `crypto.getRandomValues` を使っています。
-
-```text
-index.html         画面
-style.css
-src/
-  config.js        倍率・マス数・上限値などの調整値
-  rng.js           偏りのない整数乱数
-  wheel.js         抽選・精算の処理（画面に依存しない）
-  render.js        ホイールの描画と回転アニメーション
-  save.js          統計と保存（localStorage）
-  run.js           借金返済の進み具合と廃材ロボ
-  scrap.js         出稼ぎの処理
-  scrap-game.js    出稼ぎの入力・描画
-  main.js          ラウンド進行と画面の更新
-scripts/
-  bump-version.mjs index.html の版番号（?v=）を更新する。公開の前に実行する
-test/              node:test のテスト
-```
+- [Godot Engine](https://godotengine.org/license/)：MIT License（Copyright (c) 2014-present Godot Engine contributors, Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur）
+- Noto Sans JP：SIL Open Font License 1.1（公開物の `OFL.txt`）
